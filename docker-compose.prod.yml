@@ -1,0 +1,30 @@
+name: mastertut
+
+services:
+  app:
+    build: .
+    environment:
+      DATABASE_URL: "file:/data/mastertut.db"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env.production}"
+      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in .env.production}"
+      APP_URL: "https://${DOMAIN:?Set DOMAIN in .env.production}"
+      COOKIE_SECURE: "true"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+    volumes:
+      - sqlite-data:/data
+      - uploads:/app/public/uploads
+    ports:
+      # Loopback only: an existing Nginx/Traefik can proxy to this port.
+      - "127.0.0.1:3100:3000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  sqlite-data:
+  uploads:

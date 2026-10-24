@@ -1,0 +1,6 @@
+.site-fonts .font-manrope { font-family: var(--font-heading), sans-serif; }
+.site-fonts .font-manrope p, .site-fonts .font-manrope input, .site-fonts .font-manrope textarea, .site-fonts .font-manrope select, .site-fonts .font-manrope button { font-family: var(--font-body), sans-serif; }
+.site-fonts .font-rubik { font-family: var(--font-heading), sans-serif; }
+.site-fonts .font-rubik p, .site-fonts .font-rubik input, .site-fonts .font-rubik textarea, .site-fonts .font-rubik select, .site-fonts .font-rubik button { font-family: var(--font-body), sans-serif; }
+.site-fonts .font-onest { font-family: var(--font-heading), sans-serif; }
+.site-fonts .font-onest p, .site-fonts .font-onest input, .site-fonts .font-onest textarea, .site-fonts .font-onest select, .site-fonts .font-onest button { font-family: var(--font-body), sans-serif; }
