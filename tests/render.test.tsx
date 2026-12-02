@@ -25,12 +25,12 @@ describe("public layouts", () => {
   });
 
   it.each(layouts)("shows an initials placeholder for a %s object without a cover", (layout) => {
-    const project = makeProject(0, { title: "Дом в Восточный", coverUrl: "" });
+    const project = makeProject(0, { title: "Дом в Восточном", coverUrl: "" });
     const { container } = render(<SiteRenderer site={makeSite({ design: { layout }, projects: [project] })} />);
     const placeholder = container.querySelector('[data-testid="project-placeholder"]');
     expect(placeholder?.textContent).toBe("ДВ");
     expect(container.querySelectorAll('img[src=""]')).toHaveLength(0);
-    expect(screen.getAllByText("Дом в Восточный").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Дом в Восточном").length).toBeGreaterThan(0);
   });
 
   it("renders objects without a before/after pair and without budgets", () => {

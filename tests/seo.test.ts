@@ -27,7 +27,7 @@ describe("schema.org markup", () => {
     expect(services[0].areaServed).toEqual([
       { "@type": "City", name: "Москва" },
       { "@type": "City", name: "Центр" },
-      { "@type": "City", name: "Центр" },
+      { "@type": "City", name: "Северный" },
     ]);
   });
 

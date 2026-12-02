@@ -76,7 +76,7 @@ export function ContractTab({
             <Input id="stats-team" type="number" min={0} max={1000} value={stats.teamSize} onChange={(event) => onStatsChange({ teamSize: clampInt(event.target.value, 0, 1000) ?? 0 })} />
           </Field>
           <Field label="Районы работы" htmlFor="stats-districts" error={errors["stats.districts"]} className="sm:col-span-3" hint="Через запятую. Используются в разметке schema.org как areaServed">
-            <TagInput id="stats-districts" values={stats.districts} onChange={(districts) => onStatsChange({ districts })} placeholder="Центр, Центр, Южный" max={30} />
+            <TagInput id="stats-districts" values={stats.districts} onChange={(districts) => onStatsChange({ districts })} placeholder="Центр, Северный, Южный" max={30} />
           </Field>
         </div>
       </FormSection>

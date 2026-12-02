@@ -23,7 +23,7 @@ test("login, create renovation site with object, publish, public lead and admin 
 
   await page.getByRole("tab", { name: "Объекты" }).click();
   await page.getByRole("button", { name: "+ Добавить объект" }).click();
-  await page.locator("#project-title-0").fill("Ремонт двушки в Центре");
+  await page.locator("#project-title-0").fill("Ремонт двушки в Центральном");
   await page.locator("#project-budget-from-0").fill("850000");
   await page.locator("#project-area-0").fill("54");
   await page.locator('input[type="file"]').first().setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: pixel });
@@ -41,14 +41,14 @@ test("login, create renovation site with object, publish, public lead and admin 
   const response = await page.goto(`/s/${slug}`);
   expect(response?.status()).toBe(200);
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.getByText("Ремонт двушки в Центре").first()).toBeVisible();
+  await expect(page.getByText("Ремонт двушки в Центральном").first()).toBeVisible();
   await expect(page.getByText("+7 900 000-00-00").first()).toBeVisible();
 
   const jsonLd = await page.locator('script[type="application/ld+json"]').first().textContent();
   expect(jsonLd).toContain('"@type":"GeneralContractor"');
 
   await page.getByRole("link", { name: "Смотреть объект" }).first().click();
-  await expect(page.locator("h1")).toContainText("Ремонт двушки в Центре");
+  await expect(page.locator("h1")).toContainText("Ремонт двушки в Центральном");
 
   await page.locator("#lead-form input[name=name]").fill("Марина");
   await page.locator("#lead-form input[name=phone]").fill("+7 900 111-22-33");

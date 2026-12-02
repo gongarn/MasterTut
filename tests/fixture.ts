@@ -33,7 +33,7 @@ export function makeSite(overrides: Partial<SiteView> = {}): SiteView {
     design: {},
     faq: [],
     contract: { guaranteeYears: 3, guaranteeText: "3 года на работы", paymentTerms: "Оплата по этапам", workTerms: "По договору" },
-    stats: { objectsDone: 164, yearsOnMarket: 9, teamSize: 14, districts: ["Центр", "Центр"] },
+    stats: { objectsDone: 164, yearsOnMarket: 9, teamSize: 14, districts: ["Центр", "Северный"] },
     services: [{ id: "service-1", title: "Ремонт под ключ", description: "Полный цикл", priceFrom: 40000, unit: "за м²", urgent: false, sort: 0 }],
     advantages: [],
     reviews: [],
