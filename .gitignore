@@ -15,3 +15,7 @@ playwright-report/
 test-results/
 coverage/
 .DS_Store
+
+# Local agent tooling
+.pi/
+.entire/

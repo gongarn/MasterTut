@@ -207,3 +207,7 @@ Vitest использует отдельную SQLite `test.db`. Playwright по
 ## Зависимости
 
 `sharp` обязателен для ресайза/конвертации фото. `zod` — общий контракт внешних и JSON-данных. Prisma/Next/React/Tailwind заданы стеком. Dev-зависимости обслуживают обязательные проверки: Vitest + jsdom + Testing Library, Playwright, TypeScript, ESLint, tsx для seed; `@vitejs/plugin-react` обеспечивает JSX в Vitest, `@eslint/eslintrc` подключает Next-конфиг к ESLint 9 flat config.
+
+## Лицензия
+
+MIT. См. [LICENSE](LICENSE).
