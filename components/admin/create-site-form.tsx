@@ -12,7 +12,10 @@ export function CreateSiteForm() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [vertical, setVertical] = useState<Vertical>("plumber");
+  const [vertical, setVertical] = useState<Vertical>("renovation");
+  // Если вкладка пережила деплой, в состоянии может остаться вертикаль, которой больше нет в списке:
+  // <select> показал бы первый пункт, а на сервер ушло бы старое значение.
+  const verticalValue = verticalOptions.some((option) => option.value === vertical) ? vertical : verticalOptions[0].value;
   const [pending, setPending] = useState(false);
   const [messages, setMessages] = useState<string[]>([]);
   const [fields, setFields] = useState<Record<string, string>>({});
@@ -33,7 +36,7 @@ export function CreateSiteForm() {
       const response = await fetch("/api/admin/sites", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), slug: slug.trim(), vertical }),
+        body: JSON.stringify({ name: name.trim(), slug: slug.trim(), vertical: verticalValue }),
       });
       const body = await readApiJson(response);
 
@@ -118,7 +121,7 @@ export function CreateSiteForm() {
           </label>
           <select
             id="new-site-vertical"
-            value={vertical}
+            value={verticalValue}
             onChange={(event) => setVertical(event.target.value as Vertical)}
             className="field-input"
           >

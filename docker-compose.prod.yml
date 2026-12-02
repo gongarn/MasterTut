@@ -11,6 +11,7 @@ services:
       COOKIE_SECURE: "true"
       TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
       TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+      TELEGRAM_WEBHOOK_SECRET: "${TELEGRAM_WEBHOOK_SECRET:-}"
     volumes:
       - sqlite-data:/data
       - uploads:/app/public/uploads

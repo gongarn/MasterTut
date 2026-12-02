@@ -8,7 +8,7 @@ export default defineConfig({
   timeout: 60_000,
   use: { baseURL: "http://127.0.0.1:3100", trace: "retain-on-failure", launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : undefined },
   webServer: {
-    command: "pnpm exec prisma db push --skip-generate && pnpm exec next dev -p 3100",
+    command: "rm -f prisma/e2e.db && pnpm exec prisma migrate deploy && pnpm exec next dev -p 3100",
     url: "http://127.0.0.1:3100/api/health",
     reuseExistingServer: false,
     timeout: 120_000,

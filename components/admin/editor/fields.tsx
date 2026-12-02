@@ -265,7 +265,7 @@ export function PhoneInput({
   value,
   onChange,
   invalid,
-  placeholder = "+7 999 123-45-67",
+  placeholder = "+7 999 123-45-67 или +44 20 7946 0958",
 }: {
   id?: string;
   value: string;

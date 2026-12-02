@@ -2,7 +2,7 @@
 
 import { resolveDesign } from "@/lib/design/seed";
 import type { DesignOverride, SectionName } from "@/lib/schema/site";
-import { fontPairOptions, layoutOptions, paletteOptions, sectionLabels } from "../labels";
+import { fontPairOptions, heroStyleOptions, layoutOptions, paletteOptions, projectsLayoutOptions, sectionLabels } from "../labels";
 import type { FieldErrors } from "./types";
 import { Field, FormSection, Input, Select, cx, clampInt } from "./fields";
 
@@ -18,7 +18,8 @@ export function DesignTab({
   onChange: (patch: Partial<DesignOverride>) => void;
 }) {
   const resolved = resolveDesign(slug, value);
-  const order: SectionName[] = value.sectionOrder ?? resolved.sectionOrder;
+  const middle = resolved.sectionOrder.filter((section): section is SectionName => section !== "hero" && section !== "projects" && section !== "contacts");
+  const order: SectionName[] = value.sectionOrder ?? middle;
 
   function moveSection(index: number, delta: number) {
     const target = index + delta;
@@ -109,6 +110,42 @@ export function DesignTab({
         </div>
         <p className="mt-4 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
           Значения «Авто» подбираются детерминированно по адресу сайта. Изменение макета или палитры сразу видно в предпросмотре.
+        </p>
+      </FormSection>
+
+      <FormSection title="Портфолио и первый экран" description="Макет объектов и акцент первого экрана. Тоже подбираются автоматически, но можно зафиксировать.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Сетка объектов" htmlFor="design-projects-layout" error={errors["design.projectsLayout"]}>
+            <Select
+              id="design-projects-layout"
+              value={value.projectsLayout ?? ""}
+              onChange={(event) => onChange({ projectsLayout: (event.target.value || undefined) as DesignOverride["projectsLayout"] })}
+            >
+              <option value="">Авто (по slug)</option>
+              {projectsLayoutOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Первый экран" htmlFor="design-hero-style" error={errors["design.heroStyle"]}>
+            <Select
+              id="design-hero-style"
+              value={value.heroStyle ?? ""}
+              onChange={(event) => onChange({ heroStyle: (event.target.value || undefined) as DesignOverride["heroStyle"] })}
+            >
+              <option value="">Авто (по slug)</option>
+              {heroStyleOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <p className="mt-4 rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+          Макет «Цена» всегда показывает объекты слайдером — это часть раскладки.
         </p>
       </FormSection>
 

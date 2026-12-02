@@ -17,12 +17,17 @@ model Site {
   seo        String
   design     String
   faq        String      @default("[]")
+  contract   String      @default("{}")
+  stats      String      @default("{}")
   createdAt  DateTime    @default(now())
   updatedAt  DateTime    @updatedAt
   services   Service[]
   advantages Advantage[]
   reviews    Review[]
   photos     Photo[]
+  projects   Project[]
+  stages     Stage[]
+  trustDocs  TrustDoc[]
   leads      Lead[]
 }
 
@@ -48,14 +53,65 @@ model Advantage {
 }
 
 model Review {
-  id     String  @id @default(cuid())
-  siteId String
-  site   Site    @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  author String
-  text   String
-  rating Int     @default(5)
-  date   String
-  source String?
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  author    String
+  text      String
+  rating    Int      @default(5)
+  date      String
+  source    String?
+}
+
+model Project {
+  id           String         @id @default(cuid())
+  siteId       String
+  site         Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  title        String
+  district     String?
+  areaM2       Int?
+  budgetFrom   Int?
+  budgetTo     Int?
+  durationDays Int?
+  year         Int?
+  description  String
+  coverUrl     String
+  beforeUrl    String?
+  afterUrl     String?
+  sort         Int            @default(0)
+  photos       ProjectPhoto[]
+  reviews      Review[]
+}
+
+model ProjectPhoto {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  sort      Int     @default(0)
+}
+
+model Stage {
+  id          String @id @default(cuid())
+  siteId      String
+  site        Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  duration    String?
+  sort        Int    @default(0)
+}
+
+model TrustDoc {
+  id       String  @id @default(cuid())
+  siteId   String
+  site     Site    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  title    String
+  text     String?
+  imageUrl String?
+  sort     Int     @default(0)
 }
 
 model Photo {
@@ -78,4 +134,15 @@ model Lead {
   source    String   @default("form")
   ip        String?
   createdAt DateTime @default(now())
+}
+
+model TelegramChat {
+  id        String   @id @default(cuid())
+  chatId    String   @unique
+  chatType  String
+  title     String?
+  username  String?
+  firstName String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

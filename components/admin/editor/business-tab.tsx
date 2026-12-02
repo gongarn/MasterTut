@@ -55,9 +55,9 @@ export function BusinessTab({
         </div>
       </FormSection>
 
-      <FormSection title="Контакты" description="Телефон сохраняется в едином формате, на сайте клиент увидит его красиво отформатированным.">
+      <FormSection title="Контакты" description="Телефон хранится в формате E.164 любой страны. Российские номера на сайте показываются группами, остальные — кодом страны и цифрами.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Телефон" htmlFor="biz-phone" error={errors["business.phone"]} hint="Например: +7 999 123-45-67">
+          <Field label="Телефон" htmlFor="biz-phone" error={errors["business.phone"]} hint="Например: +7 999 123-45-67 или +44 20 7946 0958">
             <PhoneInput
               id="biz-phone"
               value={value.phone}
@@ -65,7 +65,7 @@ export function BusinessTab({
               invalid={Boolean(errors["business.phone"])}
             />
           </Field>
-          <Field label="WhatsApp" htmlFor="biz-whatsapp" error={errors["business.whatsapp"]} hint="Необязательно, тот же формат">
+          <Field label="WhatsApp" htmlFor="biz-whatsapp" error={errors["business.whatsapp"]} hint="Необязательно, тот же формат с кодом страны">
             <PhoneInput
               id="biz-whatsapp"
               value={value.whatsapp ?? ""}

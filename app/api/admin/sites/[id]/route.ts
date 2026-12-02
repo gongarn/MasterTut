@@ -1,10 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizePhone } from "@/lib/phone";
-import { siteInputSchema } from "@/lib/schema/site";
+import { siteInputSchema, type ProjectInput } from "@/lib/schema/site";
+import { normalizeVertical } from "@/lib/verticals";
 import { authenticated, fail, invalid, isUniqueError, readBody, unauthorized, type ApiIssue } from "../../_utils";
 
 export const dynamic = "force-dynamic";
+
+function projectValues(project: ProjectInput, index: number) {
+  return {
+    title: project.title,
+    district: project.district,
+    areaM2: project.areaM2,
+    budgetFrom: project.budgetFrom,
+    budgetTo: project.budgetTo,
+    durationDays: project.durationDays,
+    year: project.year,
+    description: project.description,
+    coverUrl: project.coverUrl,
+    beforeUrl: project.beforeUrl,
+    afterUrl: project.afterUrl,
+    sort: index,
+  };
+}
+
+function projectPhotos(project: ProjectInput) {
+  return project.photos.map((photo, photoIndex) => ({ url: photo.url, alt: photo.alt, sort: photoIndex }));
+}
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!authenticated(request)) return unauthorized();
@@ -16,7 +38,9 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const body = await readBody(request);
   if (body === null) return fail("Не удалось прочитать данные сайта");
 
-  const parsed = siteInputSchema.safeParse(body);
+  const rawVertical = typeof body === "object" && body !== null ? (body as { vertical?: unknown }).vertical : undefined;
+  const payload = typeof rawVertical === "string" ? { ...(body as Record<string, unknown>), vertical: normalizeVertical(rawVertical) } : body;
+  const parsed = siteInputSchema.safeParse(payload);
   if (!parsed.success) return invalid(parsed.error, "Проверьте заполнение полей");
 
   const input = parsed.data;
@@ -26,7 +50,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   if (phone === null) {
     issues.push({
       path: "business.phone",
-      message: "Телефон должен быть в формате +7 999 123-45-67",
+      message: "Укажите телефон с кодом страны: +7 999 123-45-67, +44 20 7946 0958",
     });
   }
 
@@ -35,7 +59,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   if (whatsappRaw && !whatsapp) {
     issues.push({
       path: "business.whatsapp",
-      message: "WhatsApp должен быть в формате +7 999 123-45-67",
+      message: "Укажите номер WhatsApp с кодом страны: +7 999 123-45-67, +44 20 7946 0958",
     });
   }
 
@@ -66,13 +90,43 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
           seo: JSON.stringify(input.seo),
           design: JSON.stringify(input.design),
           faq: JSON.stringify(input.faq),
+          contract: JSON.stringify(input.contract),
+          stats: JSON.stringify(input.stats),
         },
       });
 
+      await tx.review.deleteMany({ where: { siteId: id } });
       await tx.service.deleteMany({ where: { siteId: id } });
       await tx.advantage.deleteMany({ where: { siteId: id } });
-      await tx.review.deleteMany({ where: { siteId: id } });
       await tx.photo.deleteMany({ where: { siteId: id } });
+      await tx.stage.deleteMany({ where: { siteId: id } });
+      await tx.trustDoc.deleteMany({ where: { siteId: id } });
+
+      const keptProjectIds = input.projects.flatMap((project) => (project.id ? [project.id] : []));
+      const ownedProjects = keptProjectIds.length > 0
+        ? await tx.project.findMany({ where: { siteId: id, id: { in: keptProjectIds } }, select: { id: true } })
+        : [];
+      const ownedIds = ownedProjects.map((project) => project.id);
+      await tx.project.deleteMany({ where: { siteId: id, id: { notIn: ownedIds } } });
+
+      const savedProjectIds = new Set<string>();
+      for (const [index, project] of input.projects.entries()) {
+        const values = projectValues(project, index);
+        if (project.id && ownedIds.includes(project.id)) {
+          const updated = await tx.project.update({
+            where: { id: project.id },
+            data: { ...values, photos: { deleteMany: {}, create: projectPhotos(project) } },
+            select: { id: true },
+          });
+          savedProjectIds.add(updated.id);
+        } else {
+          const created = await tx.project.create({
+            data: { ...values, siteId: id, photos: { create: projectPhotos(project) } },
+            select: { id: true },
+          });
+          savedProjectIds.add(created.id);
+        }
+      }
 
       if (input.services.length > 0) {
         await tx.service.createMany({
@@ -99,10 +153,35 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         });
       }
 
+      if (input.stages.length > 0) {
+        await tx.stage.createMany({
+          data: input.stages.map((item, index) => ({
+            siteId: id,
+            title: item.title,
+            description: item.description,
+            duration: item.duration,
+            sort: index,
+          })),
+        });
+      }
+
+      if (input.trustDocs.length > 0) {
+        await tx.trustDoc.createMany({
+          data: input.trustDocs.map((item, index) => ({
+            siteId: id,
+            title: item.title,
+            text: item.text,
+            imageUrl: item.imageUrl,
+            sort: index,
+          })),
+        });
+      }
+
       if (input.reviews.length > 0) {
         await tx.review.createMany({
           data: input.reviews.map((item) => ({
             siteId: id,
+            projectId: item.projectId && savedProjectIds.has(item.projectId) ? item.projectId : null,
             author: item.author,
             text: item.text,
             rating: item.rating,

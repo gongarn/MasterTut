@@ -14,6 +14,7 @@ const ratingLabels: Record<number, string> = {
 
 export function ReviewsTab({
   items,
+  projects,
   errors,
   onChange,
   onAdd,
@@ -21,6 +22,7 @@ export function ReviewsTab({
   onMove,
 }: {
   items: ReviewInput[];
+  projects: Array<{ id: string; title: string }>;
   errors: FieldErrors;
   onChange: (index: number, patch: Partial<ReviewInput>) => void;
   onAdd: () => void;
@@ -95,6 +97,27 @@ export function ReviewsTab({
                     placeholder="Яндекс Карты"
                     maxLength={80}
                   />
+                </Field>
+                <Field
+                  label="Объект"
+                  htmlFor={`review-project-${index}`}
+                  error={errors[`reviews.${index}.projectId`]}
+                  hint={projects.length === 0 ? "Сначала сохраните хотя бы один объект" : "Необязательно: привязать отзыв к объекту"}
+                  className="sm:col-span-2"
+                >
+                  <Select
+                    id={`review-project-${index}`}
+                    value={item.projectId ?? ""}
+                    onChange={(event) => onChange(index, { projectId: event.target.value || null })}
+                    disabled={projects.length === 0}
+                  >
+                    <option value="">Без привязки</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.title || "Объект без названия"}
+                      </option>
+                    ))}
+                  </Select>
                 </Field>
                 <Field label="Текст отзыва" htmlFor={`review-text-${index}`} error={errors[`reviews.${index}.text`]} className="sm:col-span-2">
                   <Textarea

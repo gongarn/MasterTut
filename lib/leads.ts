@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { formatPhone, maskPhone, normalizePhone } from "@/lib/phone";
+import { sendTelegramMessage, telegramConfigured } from "@/lib/telegram";
 
 export const leadSources = ["form", "call", "whatsapp", "telegram"] as const;
 
@@ -100,10 +101,6 @@ export interface LeadNotification {
   source: string;
 }
 
-export function telegramConfigured(): boolean {
-  return Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim());
-}
-
 const sourceLabels: Record<string, string> = {
   form: "форма на сайте",
   call: "кнопка «Позвонить»",
@@ -117,38 +114,22 @@ const sourceLabels: Record<string, string> = {
  * saving never fails.
  */
 export async function notifyLead(lead: LeadNotification): Promise<boolean> {
-  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = lead.telegramChatId?.trim() || process.env.TELEGRAM_CHAT_ID?.trim();
-  if (!token || !chatId) return false;
+  if (!telegramConfigured() || !chatId) return false;
 
-  try {
-    const lines = [
-      `Новая заявка с сайта «${lead.siteName || lead.slug}»`,
-      "",
-      `Имя: ${lead.name}`,
-      `Телефон: ${formatPhone(lead.phone)}`,
-      `Источник: ${sourceLabels[lead.source] ?? lead.source}`,
-    ];
-    if (lead.message) lines.push("", lead.message);
+  const lines = [
+    `Новая заявка с сайта «${lead.siteName || lead.slug}»`,
+    "",
+    `Имя: ${lead.name}`,
+    `Телефон: ${formatPhone(lead.phone)}`,
+    `Источник: ${sourceLabels[lead.source] ?? lead.source}`,
+  ];
+  if (lead.message) lines.push("", lead.message);
 
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: lines.join("\n"),
-        disable_web_page_preview: true,
-      }),
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (!response.ok) {
-      console.error("[leads] Telegram notification failed", maskPhone(lead.phone), response.status);
-      return false;
-    }
-    return true;
-  } catch {
+  const delivery = await sendTelegramMessage(chatId, lines.join("\n"));
+  if (delivery === "failed") {
     console.error("[leads] Telegram notification failed", maskPhone(lead.phone));
     return false;
   }
+  return delivery === "sent";
 }

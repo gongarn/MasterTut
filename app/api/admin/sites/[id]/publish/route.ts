@@ -20,7 +20,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return fail("Данные сайта повреждены — откройте редактор и сохраните сайт заново", 422);
   }
 
-  const issues: ApiIssue[] = validatePublication(view).map((message) => ({ message }));
+  const { blockers, warnings } = validatePublication(view);
+  const issues: ApiIssue[] = [...blockers];
 
   const conflict = await db.site.findFirst({
     where: { slug: record.slug, id: { not: id } },
@@ -46,5 +47,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     throw error;
   }
 
-  return NextResponse.json({ ok: true, status: "published" });
+  return NextResponse.json({ ok: true, status: "published", warnings });
 }

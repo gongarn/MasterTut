@@ -1,4 +1,17 @@
-import { fontPairs, layouts, palettes, sectionNames, type DesignOverride, type FontPair, type Layout, type PaletteName, type SectionName } from "@/lib/schema/site";
+import {
+  fontPairs,
+  heroStyles,
+  layouts,
+  projectsLayouts,
+  sectionNames,
+  type DesignOverride,
+  type FontPair,
+  type HeroStyle,
+  type Layout,
+  type PaletteName,
+  type ProjectsLayout,
+  type SectionName,
+} from "@/lib/schema/site";
 
 export function hashInt(input: string): number {
   let hash = 0x811c9dc5;
@@ -20,19 +33,37 @@ export function shuffleStable<T>(items: readonly T[], seed: number): T[] {
     .map(({ item }) => item);
 }
 
-export type ResolvedDesign = Required<DesignOverride> & {
+export type PageSection = "hero" | "projects" | SectionName | "contacts";
+
+/** Layouts own their palette family: portfolio stays dark, trust and price stay light. */
+const layoutPalettes: Record<Layout, readonly PaletteName[]> = {
+  portfolio: ["graphite", "olive"],
+  trust: ["concrete", "workblue"],
+  price: ["workblue", "concrete"],
+};
+
+export type ResolvedDesign = {
   layout: Layout;
   palette: PaletteName;
   fontPair: FontPair;
-  sectionOrder: SectionName[];
+  accentHue: number;
+  projectsLayout: ProjectsLayout;
+  heroStyle: HeroStyle;
+  /** Full page order: hero first, projects second, contacts last. */
+  sectionOrder: PageSection[];
 };
 
 export function resolveDesign(slug: string, override: DesignOverride = {}): ResolvedDesign {
+  const layout = override.layout ?? pick(layouts, hashInt(`${slug}:layout`));
+  const palette = override.palette ?? pick(layoutPalettes[layout], hashInt(`${slug}:palette`));
+  const middle = override.sectionOrder ?? shuffleStable(sectionNames, hashInt(`${slug}:sectionOrder`));
   return {
-    layout: override.layout ?? pick(layouts, hashInt(`${slug}:layout`)),
-    palette: override.palette ?? pick(palettes, hashInt(`${slug}:palette`)),
+    layout,
+    palette,
     fontPair: override.fontPair ?? pick(fontPairs, hashInt(`${slug}:fontPair`)),
     accentHue: override.accentHue ?? hashInt(`${slug}:accentHue`) % 360,
-    sectionOrder: override.sectionOrder ?? shuffleStable(sectionNames, hashInt(`${slug}:sectionOrder`)),
+    projectsLayout: override.projectsLayout ?? (layout === "price" ? "slider" : pick(projectsLayouts, hashInt(`${slug}:projectsLayout`))),
+    heroStyle: override.heroStyle ?? pick(heroStyles, hashInt(`${slug}:heroStyle`)),
+    sectionOrder: ["hero", "projects", ...middle, "contacts"],
   };
 }

@@ -4,20 +4,13 @@ import { useState } from "react";
 import type { PhotoInput } from "@/lib/schema/site";
 import type { FieldErrors } from "./types";
 import { EmptyState, Field, FormSection, Input, RowControls, Select, cx } from "./fields";
-import { collectIssues, readApiJson } from "../api-client";
+import { uploadImage } from "./upload";
 
 const kindOptions = [
   { value: "hero", label: "Главное фото" },
   { value: "work", label: "Работа" },
   { value: "master", label: "Мастер" },
 ];
-
-const maxSize = 5 * 1024 * 1024;
-const allowedTypes: Record<string, true> = {
-  "image/jpeg": true,
-  "image/png": true,
-  "image/webp": true,
-};
 
 export function PhotosTab({
   siteId,
@@ -42,53 +35,17 @@ export function PhotosTab({
   async function upload(index: number, file: File | undefined) {
     if (!file || uploading !== null) return;
 
-    if (!allowedTypes[file.type]) {
-      setUploadErrors((current) => ({ ...current, [index]: "Поддерживаются только JPG, PNG и WebP." }));
-      return;
-    }
-    if (file.size > maxSize) {
-      setUploadErrors((current) => ({ ...current, [index]: "Файл больше 5 МБ. Сожмите изображение и повторите." }));
-      return;
-    }
-
     setUploading(index);
     setUploadErrors((current) => ({ ...current, [index]: "" }));
 
-    try {
-      const formData = new FormData();
-      formData.set("siteId", siteId);
-      formData.set("file", file);
-      const response = await fetch("/api/upload", { method: "POST", body: formData });
-      const body = await readApiJson(response);
+    const result = await uploadImage(siteId, file);
+    setUploading(null);
 
-      if (response.status === 401) {
-        window.location.href = "/admin/login";
-        return;
-      }
-
-      if (!response.ok) {
-        const collected = collectIssues(body);
-        setUploadErrors((current) => ({
-          ...current,
-          [index]: collected.messages[0] ?? "Не удалось загрузить изображение.",
-        }));
-        return;
-      }
-
-      const url = typeof body.url === "string" ? body.url : "";
-      if (!url) {
-        setUploadErrors((current) => ({ ...current, [index]: "Сервер не вернул адрес изображения." }));
-        return;
-      }
-      onChange(index, { url });
-    } catch {
-      setUploadErrors((current) => ({
-        ...current,
-        [index]: "Не удалось связаться с сервером. Повторите попытку.",
-      }));
-    } finally {
-      setUploading(null);
+    if ("error" in result) {
+      setUploadErrors((current) => ({ ...current, [index]: result.error }));
+      return;
     }
+    onChange(index, { url: result.url });
   }
 
   return (

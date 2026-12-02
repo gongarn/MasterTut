@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { telegramConfigured } from "@/lib/leads";
+import { telegramConfigured } from "@/lib/telegram";
 import { db } from "@/lib/db";
 import { businessSchema, parseJson } from "@/lib/schema/site";
 import { CreateSiteForm } from "@/components/admin/create-site-form";
@@ -57,7 +57,7 @@ export default async function AdminDashboardPage() {
 
   const published = siteRows.filter((site) => site.status === "published").length;
   const drafts = siteRows.length - published;
-  const telegramReady = telegramConfigured();
+  const telegramReady = telegramConfigured() && Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim());
 
   const stats = [
     { label: "Всего сайтов", value: siteRows.length, hint: drafts > 0 ? `${drafts} в черновиках` : "Все опубликованы" },
@@ -112,13 +112,13 @@ export default async function AdminDashboardPage() {
             </div>
             {telegramReady ? (
               <p className="mt-3 text-sm leading-6 text-slate-600">
-                Новые заявки отправляются на chat ID из настроек сайта. Если он не указан — в общий чат из <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">TELEGRAM_CHAT_ID</code>.
+                Отправьте боту <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">/start</code> — он покажет Chat ID. Укажите его в настройках сайта на вкладке «Бизнес». Без ID сайта заявки идут в общий <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">TELEGRAM_CHAT_ID</code>.
               </p>
             ) : (
               <div className="mt-3 text-sm leading-6 text-slate-600">
-                <p>Добавьте токен бота в <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">.env</code>, чтобы получать заявки:</p>
-                <code className="mt-2 block break-all rounded-lg bg-slate-950 px-3 py-2 text-[11px] text-slate-100">TELEGRAM_BOT_TOKEN=123456:ABC...</code>
-                <p className="mt-2">Chat ID получателя укажите в настройках сайта на вкладке «Бизнес».</p>
+                <p>Добавьте в <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">.env.production</code> токен и секрет webhook:</p>
+                <code className="mt-2 block break-all rounded-lg bg-slate-950 px-3 py-2 text-[11px] text-slate-100">TELEGRAM_BOT_TOKEN=123456:ABC...<br />TELEGRAM_WEBHOOK_SECRET=...</code>
+                <p className="mt-2">После перезапуска отправьте боту <code className="rounded bg-slate-100 px-1 py-0.5 text-[11px]">/start</code> — он выдаст Chat ID.</p>
               </div>
             )}
           </section>

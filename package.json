@@ -11,7 +11,11 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "seed": "tsx prisma/seed.ts",
-    "db:push": "prisma db push"
+    "telegram:setup": "tsx scripts/setup-telegram.ts",
+    "legacy:migrate": "tsx scripts/migrate-legacy.ts",
+    "db:push": "prisma db push",
+    "db:deploy": "prisma migrate deploy",
+    "db:migrate": "prisma migrate dev"
   },
   "prisma": { "seed": "tsx prisma/seed.ts" },
   "dependencies": {

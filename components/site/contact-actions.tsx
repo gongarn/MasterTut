@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { formatPhone, normalizePhone } from "@/lib/phone";
+import { formatPhone } from "@/lib/phone";
 import type { SiteView } from "@/lib/site";
 
 type ContactSource = "call" | "whatsapp" | "telegram";
@@ -61,7 +61,7 @@ export function LeadForm({ site, compact = false }: { site: SiteView; compact?: 
     <input type="hidden" name="source" value="form" />
     <div className="absolute -left-[10000px]" aria-hidden="true"><label>Компания<input name="company" tabIndex={-1} autoComplete="off" /></label></div>
     <label className="block"><span className="mb-1.5 block text-sm font-semibold">Ваше имя</span><input className="w-full rounded-xl border border-current/20 bg-[var(--site-surface)] px-4 py-3 outline-none focus:ring-2 focus:ring-[var(--site-accent)]" name="name" minLength={2} maxLength={100} required placeholder="Как к вам обращаться" /></label>
-    <label className="block"><span className="mb-1.5 block text-sm font-semibold">Телефон</span><input className="w-full rounded-xl border border-current/20 bg-[var(--site-surface)] px-4 py-3 outline-none focus:ring-2 focus:ring-[var(--site-accent)]" name="phone" type="tel" inputMode="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(normalizePhone(event.target.value) ? formatPhone(event.target.value) : event.target.value)} placeholder="+7 900 000-00-00" /></label>
+    <label className="block"><span className="mb-1.5 block text-sm font-semibold">Телефон</span><input className="w-full rounded-xl border border-current/20 bg-[var(--site-surface)] px-4 py-3 outline-none focus:ring-2 focus:ring-[var(--site-accent)]" name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} required value={phone} onChange={(event) => setPhone(event.target.value)} onBlur={() => setPhone(formatPhone(phone))} placeholder="+7 900 000-00-00 или +44 20 7946 0958" /></label>
     <label className="block md:col-span-2"><span className="mb-1.5 block text-sm font-semibold">Что нужно сделать</span><select className="w-full rounded-xl border border-current/20 bg-[var(--site-surface)] px-4 py-3" name="serviceId" defaultValue=""><option value="">Выберите услугу (необязательно)</option>{site.services.map((service) => <option key={service.id} value={service.id}>{service.title}</option>)}</select></label>
     <label className="block md:col-span-2"><span className="mb-1.5 block text-sm font-semibold">Комментарий</span><textarea className="min-h-24 w-full rounded-xl border border-current/20 bg-[var(--site-surface)] px-4 py-3 outline-none focus:ring-2 focus:ring-[var(--site-accent)]" name="message" maxLength={1000} placeholder="Адрес, удобное время, детали проблемы" /></label>
     {error && <p role="alert" className="text-sm font-semibold text-red-600 md:col-span-2">{error}</p>}

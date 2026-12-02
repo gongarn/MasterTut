@@ -47,6 +47,52 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         seo: source.seo,
         design: source.design,
         faq: source.faq,
+        contract: source.contract,
+        stats: source.stats,
+        projects:
+          source.projects.length > 0
+            ? {
+                create: source.projects.map((project) => ({
+                  title: project.title,
+                  district: project.district,
+                  areaM2: project.areaM2,
+                  budgetFrom: project.budgetFrom,
+                  budgetTo: project.budgetTo,
+                  durationDays: project.durationDays,
+                  year: project.year,
+                  description: project.description,
+                  coverUrl: project.coverUrl,
+                  beforeUrl: project.beforeUrl,
+                  afterUrl: project.afterUrl,
+                  sort: project.sort,
+                  photos: {
+                    create: project.photos.map((photo) => ({ url: photo.url, alt: photo.alt, sort: photo.sort })),
+                  },
+                })),
+              }
+            : undefined,
+        stages:
+          source.stages.length > 0
+            ? {
+                create: source.stages.map((stage) => ({
+                  title: stage.title,
+                  description: stage.description,
+                  duration: stage.duration,
+                  sort: stage.sort,
+                })),
+              }
+            : undefined,
+        trustDocs:
+          source.trustDocs.length > 0
+            ? {
+                create: source.trustDocs.map((doc) => ({
+                  title: doc.title,
+                  text: doc.text,
+                  imageUrl: doc.imageUrl,
+                  sort: doc.sort,
+                })),
+              }
+            : undefined,
         services:
           source.services.length > 0
             ? {

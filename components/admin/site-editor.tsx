@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sanitizeSlugInput, slugify } from "@/lib/slug";
-import type { Business, DesignOverride, FaqItem, Seo, SiteInput, Vertical } from "@/lib/schema/site";
+import type { Business, Contract, DesignOverride, FaqItem, Seo, SiteInput, Stats, Vertical } from "@/lib/schema/site";
+import { validatePublication } from "@/lib/validate";
 import { CopySiteLink } from "@/components/admin/copy-site-link";
 import { StatusBadge } from "@/components/admin/status-badge";
 import { verticalLabel, verticalOptions } from "@/components/admin/labels";
@@ -18,9 +19,17 @@ import { ReviewsTab } from "./editor/reviews-tab";
 import { PhotosTab } from "./editor/photos-tab";
 import { SeoTab } from "./editor/seo-tab";
 import { DesignTab } from "./editor/design-tab";
+import { ProjectsTab } from "./editor/projects-tab";
+import { StagesTab } from "./editor/stages-tab";
+import { TrustDocsTab } from "./editor/trust-docs-tab";
+import { ContractTab } from "./editor/contract-tab";
 
 const tabs: Array<{ key: TabKey; label: string }> = [
   { key: "business", label: "Бизнес" },
+  { key: "projects", label: "Объекты" },
+  { key: "stages", label: "Этапы" },
+  { key: "trust", label: "Допуски" },
+  { key: "contract", label: "Гарантии" },
   { key: "services", label: "Услуги" },
   { key: "advantages", label: "Преимущества" },
   { key: "reviews", label: "Отзывы" },
@@ -37,10 +46,15 @@ function siteInputFrom(site: EditorSite): SiteInput {
     seo: site.seo,
     design: site.design,
     faq: site.faq,
+    contract: site.contract,
+    stats: site.stats,
     services: site.services,
     advantages: site.advantages,
     reviews: site.reviews,
     photos: site.photos,
+    projects: site.projects,
+    stages: site.stages,
+    trustDocs: site.trustDocs,
   };
 }
 
@@ -49,6 +63,9 @@ function normalizeForm(value: SiteInput): SiteInput {
     ...value,
     services: value.services.map((item, index) => ({ ...item, sort: index })),
     photos: value.photos.map((item, index) => ({ ...item, sort: index })),
+    projects: value.projects.map((item, index) => ({ ...item, sort: index })),
+    stages: value.stages.map((item, index) => ({ ...item, sort: index })),
+    trustDocs: value.trustDocs.map((item, index) => ({ ...item, sort: index })),
   };
 }
 
@@ -220,8 +237,29 @@ export function SiteEditor({ site }: { site: EditorSite }) {
           ...current,
           reviews: [
             ...current.reviews,
-            { author: "", text: "", rating: 5, date: todayIso(), source: null },
+            { author: "", text: "", rating: 5, date: todayIso(), source: null, projectId: null },
           ],
+        };
+      }
+      if (key === "projects") {
+        return {
+          ...current,
+          projects: [
+            ...current.projects,
+            { title: "", district: null, areaM2: null, budgetFrom: null, budgetTo: null, durationDays: null, year: null, description: "", coverUrl: "", beforeUrl: null, afterUrl: null, sort: current.projects.length, photos: [] },
+          ],
+        };
+      }
+      if (key === "stages") {
+        return {
+          ...current,
+          stages: [...current.stages, { title: "", description: "", duration: null, sort: current.stages.length }],
+        };
+      }
+      if (key === "trustDocs") {
+        return {
+          ...current,
+          trustDocs: [...current.trustDocs, { title: "", text: null, imageUrl: null, sort: current.trustDocs.length }],
         };
       }
       return {
@@ -265,11 +303,16 @@ export function SiteEditor({ site }: { site: EditorSite }) {
   }
 
   const tabCount: Partial<Record<TabKey, number>> = {
+    projects: form.projects.length,
+    stages: form.stages.length,
+    trust: form.trustDocs.length,
     services: form.services.length,
     advantages: form.advantages.length,
     reviews: form.reviews.length,
     photos: form.photos.length,
   };
+  const publication = validatePublication(form);
+  const verticalValue = verticalOptions.some((option) => option.value === form.vertical) ? form.vertical : verticalOptions[0].value;
 
   return (
     <div>
@@ -348,6 +391,24 @@ export function SiteEditor({ site }: { site: EditorSite }) {
         </div>
       ) : null}
 
+      {publication.warnings.length > 0 || publication.blockers.length > 0 ? (
+        <div role="note" aria-label="Готовность к публикации" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <p className="text-sm font-semibold text-amber-900">
+            {publication.blockers.length > 0
+              ? "Публикация заблокирована, пока не исправлено"
+              : "Сайт можно публиковать, но наполнение слабое"}
+          </p>
+          <ul className="mt-1.5 list-inside list-disc space-y-0.5 text-xs text-amber-800">
+            {publication.blockers.map((issue) => (
+              <li key={issue.message} className="font-semibold">{issue.message}</li>
+            ))}
+            {publication.warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div className="admin-card mt-6 overflow-hidden">
         <div className="grid gap-4 border-b border-slate-200 px-5 py-4 sm:grid-cols-2 sm:px-6">
           <div>
@@ -374,7 +435,7 @@ export function SiteEditor({ site }: { site: EditorSite }) {
             </label>
             <select
               id="site-vertical"
-              value={form.vertical}
+              value={verticalValue}
               onChange={(event) => update("vertical", event.target.value as Vertical)}
               className="field-input"
             >
@@ -433,6 +494,51 @@ export function SiteEditor({ site }: { site: EditorSite }) {
             />
           ) : null}
 
+          {tab === "projects" ? (
+            <ProjectsTab
+              siteId={site.id}
+              items={form.projects}
+              errors={errors}
+              onChange={(index, patch) => updateRow("projects", index, patch)}
+              onAdd={() => addRow("projects")}
+              onRemove={(index) => removeRow("projects", index)}
+              onMove={(index, delta) => moveRow("projects", index, delta)}
+            />
+          ) : null}
+
+          {tab === "stages" ? (
+            <StagesTab
+              items={form.stages}
+              errors={errors}
+              onChange={(index, patch) => updateRow("stages", index, patch)}
+              onAdd={() => addRow("stages")}
+              onRemove={(index) => removeRow("stages", index)}
+              onMove={(index, delta) => moveRow("stages", index, delta)}
+            />
+          ) : null}
+
+          {tab === "trust" ? (
+            <TrustDocsTab
+              siteId={site.id}
+              items={form.trustDocs}
+              errors={errors}
+              onChange={(index, patch) => updateRow("trustDocs", index, patch)}
+              onAdd={() => addRow("trustDocs")}
+              onRemove={(index) => removeRow("trustDocs", index)}
+              onMove={(index, delta) => moveRow("trustDocs", index, delta)}
+            />
+          ) : null}
+
+          {tab === "contract" ? (
+            <ContractTab
+              contract={form.contract}
+              stats={form.stats}
+              errors={errors}
+              onContractChange={(patch: Partial<Contract>) => update("contract", { ...form.contract, ...patch })}
+              onStatsChange={(patch: Partial<Stats>) => update("stats", { ...form.stats, ...patch })}
+            />
+          ) : null}
+
           {tab === "services" ? (
             <ServicesTab
               items={form.services}
@@ -458,6 +564,7 @@ export function SiteEditor({ site }: { site: EditorSite }) {
           {tab === "reviews" ? (
             <ReviewsTab
               items={form.reviews}
+              projects={form.projects.flatMap((project) => (project.id ? [{ id: project.id, title: project.title }] : []))}
               errors={errors}
               onChange={(index, patch) => updateRow("reviews", index, patch)}
               onAdd={() => addRow("reviews")}

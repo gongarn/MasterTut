@@ -33,6 +33,13 @@ describe("POST /api/leads", () => {
     delete process.env.TELEGRAM_CHAT_ID;
   });
 
+  it("accepts an international phone and stores it as E.164", async () => {
+    const response = await POST(request({ ...lead, phone: "+44 20 7946 0958" }) as never);
+    expect(response.status).toBe(201);
+    const saved = await db.lead.findFirst();
+    expect(saved?.phone).toBe("+442079460958");
+  });
+
   it("returns 201 and stores canonical phone", async () => {
     const response = await POST(request(lead) as never);
     expect(response.status).toBe(201);
